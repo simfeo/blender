@@ -3163,6 +3163,17 @@ static std::string keymap_handler_log_kmi_op_str(bContext *C, const wmKeyMapItem
   if (do_debug_handler) \
   printf
 
+static bool wm_tool_draws_with_brush(const bToolRef *tool)
+{
+  return tool && tool->runtime &&
+         ((tool->runtime->flag & TOOLREF_FLAG_USE_BRUSHES) || STR_ELEM(tool->idname,
+                                                                        "builtin.draw",
+                                                                        "builtin.annotate",
+                                                                        "builtin.annotate_line",
+                                                                        "builtin.annotate_polygon",
+                                                                        "builtin.annotate_eraser"));
+}
+
 static eHandlerActionFlag wm_handlers_do_keymap_with_keymap_handler(
     /* From 'wm_handlers_do_intern'. */
     bContext *C,
@@ -3177,18 +3188,11 @@ static eHandlerActionFlag wm_handlers_do_keymap_with_keymap_handler(
 
   const ARegion *region = CTX_wm_region(C);
   if (keymap && (event->flag & WM_EVENT_TOUCH) && event->type == LEFTMOUSE &&
-      CTX_wm_region_view3d(C) && handlers == &region->runtime->handlers)
+      !(U.tablet_flag & USER_TABLET_TOUCH_DRAWING) && CTX_wm_region_view3d(C) &&
+      handlers == &region->runtime->handlers)
   {
-    /* Touch can select, but drawing and brush tools require a pen or mouse. */
-    const bToolRef *tool = WM_toolsystem_ref_from_context(C);
-    if (tool && tool->runtime &&
-        ((tool->runtime->flag & TOOLREF_FLAG_USE_BRUSHES) || STR_ELEM(tool->idname,
-                                                                      "builtin.draw",
-                                                                      "builtin.annotate",
-                                                                      "builtin.annotate_line",
-                                                                      "builtin.annotate_polygon",
-                                                                      "builtin.annotate_eraser")))
-    {
+    /* In pen mode touch can select, but drawing and brush tools require a pen or mouse. */
+    if (wm_tool_draws_with_brush(WM_toolsystem_ref_from_context(C))) {
       return WM_HANDLER_BREAK;
     }
   }
@@ -6281,6 +6285,12 @@ static bke::WindowRuntime::TouchDragMode wm_touch_drag_start_mode(wmWindow *win,
     return TouchDragMode::Default;
   }
   if (area->spacetype == SPACE_VIEW3D) {
+    /* A one finger drag paints instead of orbiting when touch drawing is on. */
+    if ((U.tablet_flag & USER_TABLET_TOUCH_DRAWING) && area->runtime.is_tool_set &&
+        wm_tool_draws_with_brush(area->runtime.tool))
+    {
+      return TouchDragMode::Mouse;
+    }
     return TouchDragMode::Navigate3D;
   }
   if (area->spacetype == SPACE_OUTLINER) {

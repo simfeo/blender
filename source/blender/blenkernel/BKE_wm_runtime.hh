@@ -253,7 +253,7 @@ struct WindowRuntime {
   };
 
   struct ModifierWheel {
-    enum class Button { None, Handle, Ctrl, Shift, Alt, Favorites, Confirm, Cancel };
+    enum class Button { None, Handle, Ctrl, Shift, Alt, Favorites, PenMode, Confirm, Cancel };
     struct Contact {
       uint64_t device, id;
       Button button;

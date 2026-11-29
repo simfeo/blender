@@ -7,10 +7,13 @@
  */
 
 #include <algorithm>
+#include <cmath>
 
 #include "BLI_listbase.hh"
 #include "BLI_math_color_c.hh"
+#include "BLI_math_constants.hh"
 #include "BLI_math_vector_c.hh"
+#include "BLI_math_vector_types.hh"
 #include "BLI_rect.hh"
 
 #include "DNA_screen_types.h"
@@ -69,34 +72,38 @@ static void wheel_clamp(wmWindow *win)
   }
 }
 
+/** Angle in degrees, counter-clockwise from the right, and distance from the center in units. */
+static float2 wheel_button_polar(const Button button)
+{
+  /* Five ring buttons 72 degrees apart with Ctrl on top. Enter and Esc only show during modal
+   * operations, so they sit further out in the gaps beside the bottom pair. */
+  switch (button) {
+    case Button::Ctrl:
+      return {90.0f, 2.15f};
+    case Button::Favorites:
+      return {18.0f, 2.15f};
+    case Button::PenMode:
+      return {-54.0f, 2.15f};
+    case Button::Alt:
+      return {-126.0f, 2.15f};
+    case Button::Shift:
+      return {162.0f, 2.15f};
+    case Button::Confirm:
+      return {-18.0f, 3.6f};
+    case Button::Cancel:
+      return {198.0f, 3.6f};
+    default:
+      return {0.0f, 0.0f};
+  }
+}
+
 static rctf wheel_button_rect(const Wheel &wheel, const Button button)
 {
-  float x = wheel.center[0], y = wheel.center[1];
-  const float offset = 2.15f * UI_UNIT_X * wheel_scale;
-  switch (button) {
-    case Button::Shift:
-      x -= offset;
-      break;
-    case Button::Ctrl:
-      y += offset;
-      break;
-    case Button::Alt:
-      y -= offset;
-      break;
-    case Button::Favorites:
-      x += offset;
-      break;
-    case Button::Confirm:
-      x += offset;
-      y -= offset;
-      break;
-    case Button::Cancel:
-      x -= offset;
-      y -= offset;
-      break;
-    default:
-      break;
-  }
+  const float2 polar = wheel_button_polar(button);
+  const float angle = DEG2RADF(polar.x);
+  const float distance = polar.y * UI_UNIT_X * wheel_scale;
+  const float x = wheel.center[0] + std::cos(angle) * distance;
+  const float y = wheel.center[1] + std::sin(angle) * distance;
   const float radius = (button == Button::Handle && wheel.collapsed ? 1.25f : 1.0f) * UI_UNIT_X *
                        wheel_scale;
   return {x - radius, x + radius, y - radius, y + radius};
@@ -112,6 +119,7 @@ static Button wheel_hit_test(const Wheel &wheel, const int xy[2])
                               Button::Shift,
                               Button::Alt,
                               Button::Favorites,
+                              Button::PenMode,
                               Button::Confirm,
                               Button::Cancel})
   {
@@ -204,6 +212,10 @@ static void wheel_button_activate(wmWindow *win, const Button button, const uint
     event.flag = eWM_EventFlag(0);
     event.utf8_buf[0] = '\0';
     WM_event_add(win, &event);
+  }
+  else if (button == Button::PenMode) {
+    U.tablet_flag ^= USER_TABLET_TOUCH_DRAWING;
+    U.runtime.is_dirty = true;
   }
   else if (ELEM(button, Button::Confirm, Button::Cancel)) {
     /* Wheel input leaves the editor cursor in place. Send unmodified Enter/Esc. */
@@ -497,6 +509,10 @@ void wm_modifier_wheel_draw(wmWindow *win)
     wheel_draw_button(wheel, Button::Shift, ICON_EVENT_SHIFT);
     wheel_draw_button(wheel, Button::Alt, ICON_EVENT_ALT);
     wheel_draw_button(wheel, Button::Favorites, ICON_SOLO_ON);
+    wheel_draw_button(wheel,
+                      Button::PenMode,
+                      (U.tablet_flag & USER_TABLET_TOUCH_DRAWING) ? ICON_GESTURE_PAN :
+                                                                     ICON_STYLUS_PRESSURE);
     if (wheel.show_confirm && !wheel.pen_down) {
       wheel_draw_button(wheel, Button::Confirm, ICON_EVENT_RETURN);
     }

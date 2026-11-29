@@ -233,6 +233,8 @@ enum eUserpref_TabletAPI : short {
  */
 enum eUserPref_Tablet_Flags : int {
   USER_TABLET_SHOW_DEBUG_VALUES = (1 << 0),
+  /** Let touch input use drawing and brush tools, for devices without an active pen. */
+  USER_TABLET_TOUCH_DRAWING = (1 << 1),
 };
 ENUM_OPERATORS(eUserPref_Tablet_Flags)
 

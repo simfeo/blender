@@ -6990,6 +6990,13 @@ static void rna_def_userdef_input(BlenderRNA *brna)
   RNA_def_property_ui_text(
       prop, "Show Tablet Debug Values", "Show pressure values when using a paint operator");
 
+  prop = RNA_def_property(srna, "use_touch_drawing", PROP_BOOLEAN, PROP_NONE);
+  RNA_def_property_boolean_sdna(prop, nullptr, "tablet_flag", USER_TABLET_TOUCH_DRAWING);
+  RNA_def_property_ui_text(prop,
+                           "Draw with Touch",
+                           "Let fingers use drawing and brush tools in the 3D Viewport. When "
+                           "disabled, only a pen or mouse draws and fingers navigate");
+
   prop = RNA_def_property(srna, "xr_navigation", PROP_POINTER, PROP_NONE);
   RNA_def_property_pointer_sdna(prop, nullptr, "xr_navigation");
   RNA_def_property_flag(prop, PROP_NEVER_NULL);
