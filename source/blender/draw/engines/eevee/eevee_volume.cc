@@ -14,6 +14,8 @@
 
 #include "GPU_debug.hh"
 
+#include "draw_dual_source_blend.hh"
+
 #include "eevee_instance.hh"
 #include "eevee_pipeline.hh"
 
@@ -323,7 +325,6 @@ void VolumeModule::end_sync()
       math::divide_ceil(int2(data_.tex_size), int2(VOLUME_INTEGRATION_GROUP_SIZE)));
 
   resolve_ps_.init();
-  resolve_ps_.state_set(DRW_STATE_WRITE_COLOR | DRW_STATE_BLEND_CUSTOM);
   resolve_ps_.shader_set(inst_.shaders.static_shader_get(VOLUME_RESOLVE));
   resolve_ps_.bind_resources(inst_.uniform_data);
   resolve_ps_.bind_resources(this->result);
@@ -332,7 +333,7 @@ void VolumeModule::end_sync()
   resolve_ps_.bind_image(RBUFS_VALUE_SLOT, &inst_.render_buffers.rp_value_tx);
   /* Sync with the integration pass. */
   resolve_ps_.barrier(GPU_BARRIER_TEXTURE_FETCH);
-  resolve_ps_.draw_procedural(GPU_PRIM_TRIS, 1, 3);
+  dual_source_resolve_draw(resolve_ps_, DRW_STATE_WRITE_COLOR, "transmittance_as_color");
 }
 
 void VolumeModule::set_view(View &main_view, int2 render_extent)

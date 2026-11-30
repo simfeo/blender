@@ -192,8 +192,10 @@ static Vector<StringRefNull> missing_capabilities_get(VkPhysicalDevice vk_physic
    * - shaderClipDistance: `gl_ClipDistance` is only written when the viewport
    *   clipping region is enabled, a shader variant that is not compiled
    *   otherwise. The cost of lacking it is that feature, not the renderer.
-   * - dualSrcBlend: reached only through GPU_BLEND_CUSTOM. The Grease Pencil resolve
-   *   is split in two without it, see dual_source_resolve_draw(). */
+   * - dualSrcBlend: reached only through GPU_BLEND_CUSTOM, which the Grease Pencil,
+   *   EEVEE transparency and volume, and Workbench DOF resolves select. Without it
+   *   those passes are split in two, see dual_source_resolve_draw(). The EEVEE
+   *   debug passes still use it. */
   if (features.features.fragmentStoresAndAtomics == VK_FALSE) {
     missing_capabilities.append("fragment stores and atomics");
   }

@@ -404,6 +404,11 @@ struct FragOut {
   [[frag_color(0), index(1)]] float4 transmittance;
 };
 
+struct Resolve {
+  /* Multiply half of the resolve on devices without dual-source blending. */
+  [[push_constant]] bool transmittance_as_color;
+};
+
 [[vertex]]
 void resolve_vert([[vertex_id]] const int vert_id, [[position]] float4 &out_position)
 {
@@ -420,6 +425,7 @@ void resolve_frag([[resource_table]] const Uniform &uni,
                   [[resource_table]] const UnifiedVolumeData &volumes,
                   [[resource_table]] RenderPassOutput &render_passes,
                   [[resource_table]] const HiZ &hiz,
+                  [[resource_table]] const Resolve &srt,
                   [[frag_coord]] const float4 frag_co,
                   [[out]] FragOut &out_frag)
 {
@@ -433,6 +439,10 @@ void resolve_frag([[resource_table]] const Uniform &uni,
 
   render_passes.store_color(
       int2(frag_co.xy), uni.uniform_buf.render_pass.volume_light_id, float4(vol.scattering, 1.0f));
+
+  if (srt.transmittance_as_color) {
+    out_frag.radiance = out_frag.transmittance;
+  }
 }
 
 PipelineCompute scatter(scatter_main,
