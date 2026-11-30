@@ -47,6 +47,8 @@ struct GPUCapabilities {
   bool hdr_viewport_support = false;
   bool multi_viewport_support = false;
   bool stencil_export_support = false;
+  /** Only Vulkan devices can lack it, ARM Mali among them. */
+  bool dual_source_blend_support = true;
   bool ray_query_support = false;
   bool vertex_pipeline_stores_and_atomics_support = false;
 

@@ -20,6 +20,7 @@
 #include "GPU_debug.hh"
 
 #include "draw_common.hh"
+#include "draw_dual_source_blend.hh"
 
 namespace blender::eevee {
 
@@ -472,7 +473,6 @@ void ForwardPipeline::sync()
     gpu::Shader *sh = inst_.shaders.static_shader_get(TRANSPARENCY_RESOLVE);
 
     resolve_ps_.init();
-    resolve_ps_.state_set(DRW_STATE_WRITE_COLOR | DRW_STATE_BLEND_CUSTOM);
     resolve_ps_.shader_set(sh);
     resolve_ps_.bind_texture("transparency_r_tx", &transp_buffer_.r_channel_tx);
     resolve_ps_.bind_texture("transparency_g_tx", &transp_buffer_.g_channel_tx);
@@ -481,7 +481,7 @@ void ForwardPipeline::sync()
     resolve_ps_.bind_image("rp_color_img", &inst_.render_buffers.rp_color_tx);
     resolve_ps_.bind_image("rp_value_img", &inst_.render_buffers.rp_value_tx);
     resolve_ps_.bind_resources(inst_.uniform_data);
-    resolve_ps_.draw_procedural(GPU_PRIM_TRIS, 1, 3);
+    dual_source_resolve_draw(resolve_ps_, DRW_STATE_WRITE_COLOR, "transmittance_as_color");
   }
 }
 

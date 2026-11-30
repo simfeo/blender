@@ -220,6 +220,11 @@ bool GPU_stencil_export_support()
   return GCaps.stencil_export_support;
 }
 
+bool GPU_dual_source_blend_support()
+{
+  return GCaps.dual_source_blend_support;
+}
+
 bool GPU_ray_query_support()
 {
   return GCaps.ray_query_support;

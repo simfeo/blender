@@ -21,6 +21,9 @@ struct ForwardResolve {
   [[sampler(1)]] sampler2D transparency_g_tx;
   [[sampler(2)]] sampler2D transparency_b_tx;
   [[sampler(3)]] sampler2D transparency_a_tx;
+
+  /* Multiply half of the resolve on devices without dual-source blending. */
+  [[push_constant]] bool transmittance_as_color;
 };
 
 [[vertex]]
@@ -77,6 +80,10 @@ void resolve_frag([[resource_table]] const ForwardResolve &srt,
   render_passes.store_color(texel,
                             uni.uniform_buf.render_pass.transparent_id,
                             float4(frag_out.radiance.rgb, frag_out.transmittance.a));
+
+  if (srt.transmittance_as_color) {
+    frag_out.radiance = frag_out.transmittance;
+  }
 }
 
 }  // namespace eevee::forward

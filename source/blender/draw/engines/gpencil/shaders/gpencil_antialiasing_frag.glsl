@@ -52,5 +52,11 @@ void main()
     out_color = float4(0.0f);
     out_reveal.rgb = out_reveal.aaa;
   }
+
+  if (reveal_as_color) {
+    /* First half of the resolve on devices without dual-source blending: a multiply-blended
+     * pass that applies the revealage to the destination, before the color is added. */
+    out_color = out_reveal;
+  }
 #endif
 }

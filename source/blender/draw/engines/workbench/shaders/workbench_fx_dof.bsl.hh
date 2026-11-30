@@ -370,6 +370,9 @@ struct Blur2Out {
 struct Resolve {
   [[sampler(2)]] sampler2D scene_depth_tx;
   [[sampler(3)]] sampler2D half_res_color_tx;
+
+  /* Multiply half of the resolve on devices without dual-source blending. */
+  [[push_constant]] bool mul_as_color;
 };
 
 struct ResolveOut {
@@ -397,6 +400,10 @@ struct ResolveOut {
   float blend = smoothstep(1.0f, 3.0f, abs(coc));
   out.color_add = texture(srt.half_res_color_tx, uv) * blend;
   out.color_mul = float4(1.0f - blend);
+
+  if (srt.mul_as_color) {
+    out.color_add = out.color_mul;
+  }
 }
 
 }  // namespace workbench::dof

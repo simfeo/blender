@@ -175,6 +175,7 @@ set(SRC
   intern/draw_debug_shared.hh
   intern/draw_gsplat_private.hh
   intern/draw_hair_private.hh
+  intern/draw_dual_source_blend.hh
   intern/draw_handle.hh
   intern/draw_manager.hh
   intern/draw_manager_text.hh

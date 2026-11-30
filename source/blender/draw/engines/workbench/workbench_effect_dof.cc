@@ -23,6 +23,8 @@
 
 #include "GPU_debug.hh"
 
+#include "draw_dual_source_blend.hh"
+
 namespace blender::workbench {
 /**
  * Transform [-1..1] square to unit circle.
@@ -208,14 +210,13 @@ void DofPass::sync(SceneResources &resources, const DRWContext *draw_ctx)
   blur2_ps_.draw_procedural(GPU_PRIM_TRIS, 1, 3);
 
   resolve_ps_.init();
-  resolve_ps_.state_set(DRW_STATE_WRITE_COLOR | DRW_STATE_BLEND_CUSTOM);
   resolve_ps_.shader_set(ShaderCache::get().dof_resolve.get());
   resolve_ps_.bind_texture("half_res_color_tx", &source_tx_, sampler_state);
   resolve_ps_.bind_texture("scene_depth_tx", &resources.depth_tx);
   resolve_ps_.push_constant("inverted_viewport_size", viewport_size_inv);
   resolve_ps_.push_constant("dof_params", float3(aperture_size_, distance_, invsensor_size_));
   resolve_ps_.push_constant("near_far", float2(near_, far_));
-  resolve_ps_.draw_procedural(GPU_PRIM_TRIS, 1, 3);
+  dual_source_resolve_draw(resolve_ps_, DRW_STATE_WRITE_COLOR, "mul_as_color");
 }
 
 void DofPass::draw(Manager &manager, View &view, SceneResources &resources, int2 resolution)

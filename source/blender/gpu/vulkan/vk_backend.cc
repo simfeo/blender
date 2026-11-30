@@ -192,8 +192,10 @@ static Vector<StringRefNull> missing_capabilities_get(VkPhysicalDevice vk_physic
    * - shaderClipDistance: `gl_ClipDistance` is only written when the viewport
    *   clipping region is enabled, a shader variant that is not compiled
    *   otherwise. The cost of lacking it is that feature, not the renderer.
-   * - dualSrcBlend: reached only through GPU_BLEND_CUSTOM, which nothing in
-   *   Blender selects. */
+   * - dualSrcBlend: reached only through GPU_BLEND_CUSTOM, which the Grease Pencil,
+   *   EEVEE transparency and volume, and Workbench DOF resolves select. Without it
+   *   those passes are split in two, see dual_source_resolve_draw(). The EEVEE
+   *   debug passes still use it. */
   if (features.features.fragmentStoresAndAtomics == VK_FALSE) {
     missing_capabilities.append("fragment stores and atomics");
   }
@@ -1132,6 +1134,7 @@ void VKBackend::capabilities_init(VKDevice &device)
       VK_EXT_SHADER_STENCIL_EXPORT_EXTENSION_NAME);
   GCaps.vertex_pipeline_stores_and_atomics_support =
       device.physical_device_features_get().vertexPipelineStoresAndAtomics;
+  GCaps.dual_source_blend_support = device.physical_device_features_get().dualSrcBlend;
   GCaps.ray_query_support =
       device.supports_extension(VK_KHR_RAY_QUERY_EXTENSION_NAME) &&
       device.physical_device_acceleration_structure_properties_get().maxGeometryCount > 0 &&
