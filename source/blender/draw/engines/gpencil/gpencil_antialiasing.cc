@@ -12,9 +12,16 @@
 #include "DNA_scene_types.h"
 #include "DRW_render.hh"
 
+#include "draw_dual_source_blend.hh"
+
 #include "gpencil_engine_private.hh"
 
 namespace blender::draw::gpencil {
+
+static void resolve_draw(PassSimple &pass)
+{
+  dual_source_resolve_draw(pass, DRW_STATE_WRITE_COLOR, "reveal_as_color");
+}
 
 void Instance::antialiasing_init()
 {
@@ -26,7 +33,6 @@ void Instance::antialiasing_init()
     /* No AA fallback. */
     PassSimple &pass = this->smaa_resolve_ps;
     pass.init();
-    pass.state_set(DRW_STATE_WRITE_COLOR | DRW_STATE_BLEND_CUSTOM);
     pass.shader_set(ShaderCache::get().antialiasing[2].get());
     pass.bind_texture("blend_tx", &this->color_tx);
     pass.bind_texture("color_tx", &this->color_tx);
@@ -34,7 +40,7 @@ void Instance::antialiasing_init()
     pass.push_constant("do_anti_aliasing", false);
     pass.push_constant("only_alpha", this->draw_wireframe);
     pass.push_constant("viewport_metrics", metrics);
-    pass.draw_procedural(GPU_PRIM_TRIS, 1, 3);
+    resolve_draw(pass);
     return;
   }
 
@@ -95,7 +101,6 @@ void Instance::antialiasing_init()
     /* Stage 3: Resolve. */
     PassSimple &pass = this->smaa_resolve_ps;
     pass.init();
-    pass.state_set(DRW_STATE_WRITE_COLOR | DRW_STATE_BLEND_CUSTOM);
     pass.shader_set(ShaderCache::get().antialiasing[2].get());
     pass.bind_texture("blend_tx", &this->smaa_weight_tx);
     pass.bind_texture("color_tx", &this->color_tx);
@@ -103,7 +108,7 @@ void Instance::antialiasing_init()
     pass.push_constant("do_anti_aliasing", true);
     pass.push_constant("only_alpha", this->draw_wireframe);
     pass.push_constant("viewport_metrics", metrics);
-    pass.draw_procedural(GPU_PRIM_TRIS, 1, 3);
+    resolve_draw(pass);
   }
 }
 
