@@ -109,6 +109,8 @@ add_custom_target(gradle_ensure_install
   USES_TERMINAL VERBATIM
 )
 
+string(REPLACE "android-" "" _android_api_level "${ANDROID_PLATFORM}")
+
 # Staging runs a standalone CMake script to be able to separately run after the `install` step,
 # allowing Gradle staging to then pick from the installed files tree.
 add_custom_target(gradle_stage
@@ -119,6 +121,9 @@ add_custom_target(gradle_stage
           "-DANDROID_NDK_ROOT=${ANDROID_NDK_ROOT}"
           "-DANDROID_ABI=${ANDROID_ABI}"
           "-DANDROID_ARCH_TRIPLE=${_android_arch_triple}"
+          "-DANDROID_API_LEVEL=${_android_api_level}"
+          "-DADRENOTOOLS_ROOT=${ADRENOTOOLS_ROOT}"
+          "-DTURNIP_DRIVER=${TURNIP_DRIVER}"
           -P "${CMAKE_CURRENT_LIST_DIR}/platform_android_stage.cmake"
   COMMENT "Staging the Gradle project into ${_gradle_staging_dir}"
   USES_TERMINAL VERBATIM

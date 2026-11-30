@@ -101,6 +101,60 @@ foreach(src IN LISTS libs)
 endforeach()
 message(STATUS "Gradle staging: Native libraries staged")
 
+# -----------------------------------------------------------------------------
+# Mesa Turnip driver, for builds configured with ADRENOTOOLS_ROOT
+
+if(ADRENOTOOLS_ROOT)
+  if(NOT TURNIP_DRIVER OR NOT EXISTS "${TURNIP_DRIVER}")
+    message(FATAL_ERROR "Gradle staging: a Turnip build needs TURNIP_DRIVER to point at "
+                        "libvulkan_freedreno.so (got: '${TURNIP_DRIVER}')")
+  endif()
+  # Android only extracts native libraries named lib*.so, and the soname must match the file
+  # name for vk_backend.cc to load it by that name.
+  file(COPY_FILE "${TURNIP_DRIVER}" "${jni_dir}/libvulkan_turnip.so")
+  execute_process(
+    COMMAND patchelf --set-soname libvulkan_turnip.so "${jni_dir}/libvulkan_turnip.so"
+    RESULT_VARIABLE patchelf_result
+  )
+  if(NOT patchelf_result EQUAL 0)
+    message(FATAL_ERROR "Gradle staging: patchelf failed on the Turnip driver")
+  endif()
+
+  # The driver links two private platform libraries an app namespace does not expose, so it
+  # cannot be dlopened without stand-ins next to it.
+  get_filename_component(shim_src
+    "${CMAKE_CURRENT_LIST_DIR}/../../android/turnip_shim/shim.c" ABSOLUTE)
+  foreach(part CUTILS:libcutils.so HARDWARE:libhardware.so)
+    string(REPLACE ":" ";" part_list "${part}")
+    list(GET part_list 0 shim_define)
+    list(GET part_list 1 shim_name)
+    execute_process(
+      COMMAND "${ndk_toolchain_dir}/bin/clang"
+              "--target=${ANDROID_ARCH_TRIPLE}${ANDROID_API_LEVEL}"
+              -shared -fPIC -O2 "-DSHIM_${shim_define}"
+              -o "${jni_dir}/${shim_name}" "${shim_src}" "-Wl,-soname,${shim_name}"
+      RESULT_VARIABLE shim_result
+      ERROR_VARIABLE shim_error
+    )
+    if(NOT shim_result EQUAL 0)
+      message(FATAL_ERROR "Gradle staging: failed to build ${shim_name}: ${shim_error}")
+    endif()
+  endforeach()
+
+  # libadrenotools loads its hook libraries by name from the native library directory.
+  file(GLOB adrenotools_hooks
+    "${ADRENOTOOLS_ROOT}/hooks/*.so"
+    "${ADRENOTOOLS_ROOT}/lib/*hook*.so"
+    "${ADRENOTOOLS_ROOT}/build/src/hook/*.so"
+    "${ADRENOTOOLS_ROOT}/src/hook/*.so"
+  )
+  if(NOT adrenotools_hooks)
+    message(FATAL_ERROR "Gradle staging: no adrenotools hook libraries under ${ADRENOTOOLS_ROOT}")
+  endif()
+  file(COPY ${adrenotools_hooks} DESTINATION "${jni_dir}")
+  message(STATUS "Gradle staging: Mesa Turnip, platform shims and adrenotools hooks staged")
+endif()
+
 
 # -----------------------------------------------------------------------------
 # Blender portable version runtime directory, staged as an APK asset
