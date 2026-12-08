@@ -196,6 +196,13 @@ class GHOST_ContextVK : public GHOST_Context {
 #ifdef WITH_GHOST_SDL
   /** Recreate the SDL presentation surface and swapchain. */
   GHOST_TSuccess recreateSurface();
+
+  /**
+   * Release the swapchain and presentation surface while the native window is going away
+   * (Android backgrounding, or the activity moving to another physical display on foldables).
+   * Drawing is skipped until #recreateSurface() runs again.
+   */
+  void releaseSurface();
 #endif
 
 #ifdef WITH_GHOST_WAYLAND

@@ -91,6 +91,19 @@ GHOST_SystemSDL::~GHOST_SystemSDL()
 #ifdef WITH_VULKAN_BACKEND
 bool SDLCALL GHOST_SystemSDL::vulkanLifecycleEventWatch(void *userdata, SDL_Event *event)
 {
+  /* Release presentation resources before the native window is torn down. Only on the main
+   * thread: that is the thread drawing with these Vulkan objects, and the one SDL pumps (and
+   * then blocks) on while the app is paused. Queuing this instead would run it only after
+   * resuming, when the old window may already belong to another display. */
+  if (event->type == SDL_EVENT_WILL_ENTER_BACKGROUND && SDL_IsMainThread()) {
+    GHOST_SystemSDL *system = static_cast<GHOST_SystemSDL *>(userdata);
+    for (GHOST_IWindow *iwindow : system->window_manager_->getWindows()) {
+      if (iwindow->getDrawingContextType() == GHOST_kDrawingContextTypeVulkan) {
+        static_cast<GHOST_ContextVK *>(iwindow->getDrawingContext())->releaseSurface();
+      }
+    }
+    return true;
+  }
   if (event->type == SDL_EVENT_DID_ENTER_FOREGROUND) {
     GHOST_SystemSDL *system = static_cast<GHOST_SystemSDL *>(userdata);
     SDL_Event recreate_surface_event = {};

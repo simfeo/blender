@@ -1930,6 +1930,28 @@ GHOST_TSuccess GHOST_ContextVK::destroySwapchain()
 }
 
 #ifdef WITH_GHOST_SDL
+void GHOST_ContextVK::releaseSurface()
+{
+  if (!vulkan_instance.has_value() || !vulkan_instance->device.has_value()) {
+    return;
+  }
+  GHOST_InstanceVK &instance_vk = vulkan_instance.value();
+
+  /* Waits for the device to idle, so no queued present or acquire still targets the window.
+   * Buffers presented to a display that is being powered off (folding a Galaxy Z Fold) may
+   * otherwise keep release fences that never signal, hanging the next dequeue. */
+  destroySwapchain();
+
+  if (surface_ != VK_NULL_HANDLE) {
+    volk::vkDestroySurfaceKHR(instance_vk.vk_instance, surface_, nullptr);
+    surface_ = VK_NULL_HANDLE;
+  }
+
+  /* Keep the frame slot recreateSwapchain() expects; destroySwapchain() cleared the vector. */
+  frame_data_.resize(2);
+  render_frame_ = 0;
+}
+
 GHOST_TSuccess GHOST_ContextVK::recreateSurface()
 {
   GHOST_InstanceVK &instance_vk = vulkan_instance.value();
